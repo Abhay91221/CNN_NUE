@@ -8,8 +8,8 @@ import streamlit as st
 from PIL import Image
 
 ROOT = Path(__file__).parent
-PARTS = [ROOT / "model/model.part1", ROOT / "model/model.part2"]
-METRICS = ROOT / "model/metrics.json"
+PARTS = [ROOT / "model.part1", ROOT / "model.part2"]
+METRICS = ROOT / "metrics.json"
 # name: (description, mean pixel, std) - statistics from the EDA notebook
 CLASSES = {
     "crazing": ("Network of fine surface cracks.", 141.1, 28.7),
@@ -45,14 +45,14 @@ inspect, data, results, about = st.tabs(["Inspect an image", "Dataset", "Model a
 
 with inspect:
     if not all(p.exists() for p in PARTS):
-        st.error("Model files are missing: model/model.part1 and model/model.part2")
+        st.error("Model files are missing: model.part1 and model.part2")
     else:
         files = st.file_uploader("Upload steel surface images", ["jpg", "jpeg", "png", "bmp"],
                                  accept_multiple_files=True)
         sample = st.selectbox("Or try an unseen test image", NAMES, index=None, format_func=label,
                               placeholder="Choose a sample")
         if not files and sample:
-            files = [ROOT / "samples" / f"{sample}.png"]
+            files = [ROOT / f"{sample}.png"]
         rows = []
         for f in files or []:
             try:
