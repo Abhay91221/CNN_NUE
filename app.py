@@ -1,4 +1,5 @@
 import json
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +8,8 @@ import streamlit as st
 from PIL import Image
 
 ROOT = Path(__file__).parent
-MODEL, METRICS = ROOT / "model/neu_defect_cnn.keras", ROOT / "model/metrics.json"
+PARTS = [ROOT / "model/model.part1", ROOT / "model/model.part2"]
+METRICS = ROOT / "model/metrics.json"
 # name: (description, mean pixel, std) - statistics from the EDA notebook
 CLASSES = {
     "crazing": ("Network of fine surface cracks.", 141.1, 28.7),
@@ -33,14 +35,17 @@ into six defect types.</p></div>""", unsafe_allow_html=True)
 @st.cache_resource
 def load_model():
     from tensorflow import keras
-    return keras.models.load_model(MODEL)
+    # The model is stored in two parts so each fits GitHub's 25 MB web upload limit
+    path = Path(tempfile.gettempdir()) / "neu_defect_cnn.keras"
+    path.write_bytes(b"".join(p.read_bytes() for p in PARTS))
+    return keras.models.load_model(path, compile=False)
 
 
 inspect, data, results, about = st.tabs(["Inspect an image", "Dataset", "Model and results", "About"])
 
 with inspect:
-    if not MODEL.exists():
-        st.error("Model file is missing: model/neu_defect_cnn.keras")
+    if not all(p.exists() for p in PARTS):
+        st.error("Model files are missing: model/model.part1 and model/model.part2")
     else:
         files = st.file_uploader("Upload steel surface images", ["jpg", "jpeg", "png", "bmp"],
                                  accept_multiple_files=True)
